@@ -8,6 +8,7 @@ from django.db import models
 from django.core.files.uploadedfile import SimpleUploadedFile
 from Usuarios.models import Alumno, Tutor, Cordinador, Coda, Documento
 from Usuarios.constants import ALUMNO, TUTOR, COORDINADOR, CODA
+from Usuarios.forms import FormAlumno, FormAlumnoUpdate
 from django.contrib.auth import get_user_model
 from django.urls import reverse, resolve
 from urllib.parse import urlsplit
@@ -161,6 +162,22 @@ class PerfilesLayoutTests(TestCase):
                 ):
                     self.assertContains(response, componente)
                 self.assertNotContains(response, 'JPG, PNG o WebP')
+
+    def test_selectores_de_tutor_muestran_nombre_completo(self):
+        self.tutor.first_name = 'Mika'
+        self.tutor.last_name = 'Olsen'
+        self.tutor.second_last_name = None
+        self.tutor.save(update_fields=['first_name', 'last_name', 'second_last_name'])
+        etiqueta_esperada = (
+            f'{self.tutor.matricula} - {self.tutor.nombre_completo} | '
+            f'{self.tutor.coordinacion}'
+        )
+
+        for tipo_formulario in (FormAlumno, FormAlumnoUpdate):
+            with self.subTest(formulario=tipo_formulario.__name__):
+                formulario = tipo_formulario()
+                etiqueta = formulario.fields['tutor_asignado'].label_from_instance(self.tutor)
+                self.assertEqual(etiqueta, etiqueta_esperada)
 
 
 @override_settings(DEFAULT_FILE_STORAGE='custom_storages.PrivateFileSystemStorage')
@@ -1252,6 +1269,28 @@ class UsuarioNombreCompletoTest(TestCase):
 
         #2. Reforzamos que el apellido materno es None para este usuario.
         self.assertNotIn("None", usuario.nombre_completo)
+
+    def test_nombre_completo_omite_apellido_materno_con_solo_espacios_sin_modificarlo(self):
+        usuario = Usuario(
+            first_name="Mika ",
+            last_name="Olsen",
+            second_last_name="   ",
+        )
+
+        self.assertEqual(usuario.nombre_completo, "Mika Olsen")
+        self.assertEqual(usuario.second_last_name, "   ")
+
+    def test_nombre_completo_cubre_todos_los_roles_sin_autocompletar_apellido(self):
+        for modelo in (Alumno, Tutor, Cordinador, Coda):
+            with self.subTest(rol=modelo.__name__):
+                usuario = modelo(
+                    first_name="Mika",
+                    last_name="Olsen",
+                    second_last_name=None,
+                )
+
+                self.assertEqual(usuario.nombre_completo, "Mika Olsen")
+                self.assertIsNone(usuario.second_last_name)
 
 
 # Clase para probar que la página de login preserva la URL de redirección

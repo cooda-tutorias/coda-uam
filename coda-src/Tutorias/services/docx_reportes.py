@@ -44,7 +44,7 @@ def paragraph_replace_text(paragraph, regex, replace_str):
 def _build_tutor_display_data(tutor):
     est = ""
     dr = ""
-    name = f"{tutor.first_name} {tutor.last_name}"
+    name = tutor.nombre_completo
 
     if tutor.sexo == "M":
         est = "Estimado"
@@ -52,9 +52,6 @@ def _build_tutor_display_data(tutor):
     if tutor.sexo == "F":
         est = "Estimada"
         dr = "Dra."
-    if tutor.second_last_name:
-        name = name + f" {tutor.second_last_name}"
-
     return {
         'estimado': est,
         'nombre_tutor': f"{dr} {name}",
@@ -109,10 +106,7 @@ def _build_report_rows(tutorias, mostrar_col_alumno, mostrar_col_fecha, mostrar_
         row = []
 
         if mostrar_col_alumno:
-            nombre = f"{alumno.first_name} {alumno.last_name}"
-            if alumno.second_last_name:
-                nombre += f" {alumno.second_last_name}"
-            row.append(nombre)
+            row.append(alumno.nombre_completo)
 
         if mostrar_col_fecha:
             row.append(tutoria.fecha.strftime('%Y-%m-%d'))
