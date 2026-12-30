@@ -588,6 +588,91 @@ class PerfilAlumnoView(ProfilePhotoContextMixin, BaseAccessMixin, DetailView):
     def get_context_data(self, **kwargs: Any) -> Dict[str, Any]:
         context = super().get_context_data(**kwargs)
         alumno = self.object.alumno
+        perfil_es_tutor = self.request.user.has_role(TUTOR)
+        from collections import Counter
+        from Tutorias.constants import TEMAS
+        from Tutorias.models import Asesoria, HistorialCambioTutoria, Tutoria
+
+        tutorias_alumno = (
+            Tutoria.objects.filter(alumno=alumno)
+            .select_related('tutor')
+            .order_by('-fecha')
+        )
+        tutorias_recientes = list(tutorias_alumno[:10])
+        impactos_ultimas_5 = list(
+            tutorias_alumno.filter(impacto_tutoria__gt=0)
+            .order_by('-fecha')
+            .values_list('impacto_tutoria', flat=True)[:5]
+        )
+        tutoria_estado_guardado = tutorias_alumno.filter(
+            estado_alumno_historico__isnull=False
+        ).first()
+        asesorias_recientes = [
+            {
+                'tema': asesoria.tema,
+                'fecha': asesoria.fecha,
+                'tutor': asesoria.tutor,
+                'descripcion': asesoria.descripcion,
+                'resultados': '',
+            }
+            for asesoria in Asesoria.objects.filter(alumno=alumno).select_related('tutor')
+        ]
+        asesorias_recientes.extend(
+            {
+                'tema': ', '.join(tutoria.get_tema_display()),
+                'fecha': tutoria.fecha,
+                'tutor': tutoria.tutor,
+                'descripcion': tutoria.observaciones,
+                'resultados': tutoria.resultados_tutoria,
+            }
+            for tutoria in tutorias_alumno.filter(asesoria_especializada=True)
+        )
+        asesorias_recientes.sort(key=lambda asesoria: asesoria['fecha'], reverse=True)
+        asesorias_recientes = asesorias_recientes[:10]
+
+        tema_counter = Counter()
+        for temas in tutorias_alumno.values_list('tema', flat=True):
+            for codigo_tema in temas or []:
+                tema_counter[codigo_tema] += 1
+        tema_labels = dict(TEMAS)
+        resumen_temas = [
+            {
+                'codigo': codigo,
+                'etiqueta': tema_labels.get(codigo, codigo),
+                'total': total,
+            }
+            for codigo, total in tema_counter.most_common()
+        ]
+
+        historial_cambios_alumno = list(
+            HistorialCambioTutoria.objects.filter(tutoria__alumno=alumno)
+            .select_related('tutoria', 'tutoria__tutor')[:10]
+        )
+        becas_registradas = [
+            tutoria
+            for tutoria in tutorias_alumno.filter(
+                beca_otorgada__isnull=False
+            ).exclude(beca_otorgada='')
+            if tutoria.beca_otorgada.strip()
+        ]
+
+        context.update({
+            'total_tutorias_alumno': tutorias_alumno.count(),
+            'total_tutorias_asistidas': tutorias_alumno.filter(asistencia=True).count(),
+            'promedio_impacto': (
+                round(sum(impactos_ultimas_5) / len(impactos_ultimas_5), 1)
+                if impactos_ultimas_5 else None
+            ),
+            'estado_alumno_guardado': (
+                tutoria_estado_guardado.get_estado_alumno_historico_display()
+                if tutoria_estado_guardado else 'Sin registro'
+            ),
+            'tutorias_recientes': tutorias_recientes,
+            'resumen_temas': resumen_temas,
+            'asesorias_recientes': asesorias_recientes,
+            'becas_registradas': becas_registradas,
+            'historial_cambios_alumno': historial_cambios_alumno,
+        })
         context['can_view_trayectoria'] = can_view_trayectoria(
             self.request.user, alumno
         )
@@ -596,11 +681,12 @@ class PerfilAlumnoView(ProfilePhotoContextMixin, BaseAccessMixin, DetailView):
         )
         context['trayectoria_activa'] = alumno.trayectoria_versiones.filter(
             is_active=True
-        ).first()
+        ).order_by('-created_at', '-pk').first()
+        context['perfil_es_tutor'] = perfil_es_tutor
         context['trayectoria_limite_inicial'] = 5
         context['trayectoria_paso'] = 5
-        context['trayectoria_versiones'] = list(
-            alumno.trayectoria_versiones.all()
+        context['trayectoria_versiones'] = (
+            [] if perfil_es_tutor else list(alumno.trayectoria_versiones.all())
         )
         return context
 

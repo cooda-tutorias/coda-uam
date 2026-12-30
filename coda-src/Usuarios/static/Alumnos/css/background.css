@@ -5,7 +5,6 @@ body {
     background-color: #ffffff; /* Color blanco */
     margin: 0;
     padding: 0;
-    font-family: Arial, sans-serif;
     color: #000; /* Asegura que el texto sea legible en el fondo blanco */
 }
 
@@ -32,6 +31,9 @@ body {
     bottom: -150px;
 }
 
+body {
+    font-family: var(--bs-body-font-family);
+}
 @keyframes animate {
     0% {
         transform: translateY(0) rotate(0deg);

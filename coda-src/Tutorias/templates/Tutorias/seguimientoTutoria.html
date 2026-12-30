@@ -22,102 +22,7 @@
 
       <div class="container-fluid px-2 px-md-4 px-xl-5">
         <div class="row g-3 g-xl-4 align-items-start">
-          <div class="col-12 col-xl-4 order-1">
-            <div class="card seguimiento-card mb-3">
-              <div class="card-body p-3 p-md-4">
-                <div class="seguimiento-card-label"><i class="bi bi-person-vcard" aria-hidden="true"></i> Ficha del alumno</div>
-                <dl class="row mb-0 small student-info-list">
-                  <dt class="col-5 text-muted">Nombre</dt>
-                  <dd class="col-7 mb-2">
-                    {{ tutoria.alumno.nombre_completo }}
-                  </dd>
-
-                  <dt class="col-5 text-muted">Matrícula</dt>
-                  <dd class="col-7 mb-2">
-                    {{ tutoria.alumno.matricula }}
-                  </dd>
-
-                  <dt class="col-5 text-muted">Correo</dt>
-                  <dd class="col-7 mb-2 text-break student-email">
-                    {{ tutoria.alumno.email }}
-                  </dd>
-
-                  <dt class="col-5 text-muted">Licenciatura</dt>
-                  <dd class="col-7 mb-2">
-                    {{ tutoria.alumno.get_carrera_display }}
-                  </dd>
-
-                  <dt class="col-5 text-muted">Ingreso</dt>
-                  <dd class="col-7 mb-0">
-                    {{ tutoria.alumno.trimestre_ingreso|default:"Sin registro" }}
-                  </dd>
-                </dl>
-              </div>
-            </div>
-
-            <div class="card seguimiento-card mb-3">
-              <div class="card-body p-3 p-md-4">
-                <div class="seguimiento-card-label"><i class="bi bi-graph-up" aria-hidden="true"></i> Métricas rápidas</div>
-                <div class="row g-2">
-                  <div class="col-6">
-                    <div class="metric-box">
-                      <p class="metric-label">Tutorías</p>
-                      <p class="metric-value">{{ total_tutorias_alumno }}</p>
-                    </div>
-                  </div>
-                  <div class="col-6">
-                    <div class="metric-box">
-                      <p class="metric-label">Asistidas</p>
-                      <p class="metric-value">{{ total_tutorias_asistidas }}</p>
-                    </div>
-                  </div>
-                  <div class="col-12">
-                    <div class="metric-box">
-                      <p class="metric-label">Promedio de impacto últimas 5</p>
-                      <p class="metric-value">
-                        {% if promedio_impacto %}
-                          {{ promedio_impacto }}/5
-                        {% else %}
-                          Sin datos
-                        {% endif %}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="card seguimiento-card">
-              <div class="card-body p-3 p-md-4">
-                <div class="seguimiento-card-label"><i class="bi bi-mortarboard" aria-hidden="true"></i> Estado del alumno</div>
-                <div class="sol-info-row"><span class="sol-info-label">Estado guardado</span><span class="sol-info-value">{{ tutoria.get_estado_alumno_historico_display|default:"Sin registro" }}</span></div>
-                <div class="sol-info-row"><span class="sol-info-label">Estado actual</span><span class="sol-info-value">{{ tutoria.alumno.get_estado_display|default:"Sin registro" }}</span></div>
-              </div>
-            </div>
-
-            <div class="card seguimiento-card mt-3">
-              <div class="card-body p-3 p-md-4">
-                <div class="seguimiento-card-label"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Historial académico (PDF)</div>
-                {% if tutoria.trayectoria_version_id %}
-                  <div class="sol-pdf-card seguimiento-pdf-card">
-                    <span class="sol-pdf-card-icon" aria-hidden="true"><i class="bi bi-file-earmark-pdf"></i></span>
-                    <div class="sol-pdf-card-body">
-                      <p class="sol-pdf-card-title">PDF asociado a esta tutoría</p>
-                      <p class="sol-pdf-card-meta">Actualizado el {{ trayectoria_reporte.created_at|date:'d/m/Y H:i' }}</p>
-                    </div>
-                    <button type="button" class="sol-pdf-preview-btn open-trayectoria-version" id="open-trayectoria-dialog" aria-haspopup="dialog" aria-controls="trayectoria-dialog" aria-label="Vista previa de la trayectoria académica" data-view-url="{{ trayectoria_view_url }}" data-download-url="{{ trayectoria_download_url }}" data-file-name="{{ trayectoria_file_name }}"><i class="bi bi-eye" aria-hidden="true"></i><span>Ver PDF</span></button>
-                  </div>
-                {% else %}
-                  <div class="sol-alert sol-alert-warn mb-0" role="status">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>Esta tutoría no tiene un PDF académico asociado.</span>
-                  </div>
-                {% endif %}
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12 col-xl-8 order-2">
+          <div class="col-12">
             <div class="card seguimiento-card seguimiento-card--main">
               <div class="card-body p-3 p-md-4 p-xl-5 text-body seguimiento-report-body">
                 <div class="reporte-header mb-3">
@@ -132,7 +37,27 @@
                        id="header-back-link">Regresar</a>
                   </div>
                   <div class="reporte-header-meta">
-                    <p class="reporte-header-meta-title mb-2">Datos de la tutoría</p>
+                    <h2 class="reporte-header-meta-title mb-2">Datos generales</h2>
+                    <div class="reporte-header-meta-row">
+                      <span class="reporte-header-meta-label">Nombre</span>
+                      <span class="reporte-header-meta-value">{{ tutoria.alumno.nombre_completo }}</span>
+                    </div>
+                    <div class="reporte-header-meta-row">
+                      <span class="reporte-header-meta-label">Matrícula</span>
+                      <span class="reporte-header-meta-value">{{ tutoria.alumno.matricula }}</span>
+                    </div>
+                    <div class="reporte-header-meta-row">
+                      <span class="reporte-header-meta-label">Correo</span>
+                      <span class="reporte-header-meta-value">{{ tutoria.alumno.email }}</span>
+                    </div>
+                    <div class="reporte-header-meta-row">
+                      <span class="reporte-header-meta-label">Licenciatura</span>
+                      <span class="reporte-header-meta-value">{{ tutoria.alumno.get_carrera_display }}</span>
+                    </div>
+                    <div class="reporte-header-meta-row">
+                      <span class="reporte-header-meta-label">Ingreso</span>
+                      <span class="reporte-header-meta-value">{{ tutoria.alumno.trimestre_ingreso|default:'Sin registro' }}</span>
+                    </div>
                     <div class="reporte-header-meta-row">
                       <span class="reporte-header-meta-label">Tutor asignado a esta tutoría</span>
                       <span class="reporte-header-meta-value">{{ tutoria.tutor.get_full_name }}</span>
@@ -156,7 +81,43 @@
                   </div>
                 </div>
 
-                <div class="accordion mb-4" id="historialAlumnoAccordion">
+                <section class="reporte-trayectoria-section mb-4" aria-labelledby="reporte-trayectoria-title">
+                  <div class="mb-3">
+                    <h2 class="h5 mb-1" id="reporte-trayectoria-title">Historial académico (PDF)</h2>
+                    <p class="small text-muted mb-0">Documento asociado a esta tutoría.</p>
+                  </div>
+                  {% if tutoria.trayectoria_version_id %}
+                    <div class="sol-pdf-card seguimiento-pdf-card">
+                      <span class="sol-pdf-card-icon" aria-hidden="true"><i class="bi bi-file-earmark-pdf"></i></span>
+                      <div class="sol-pdf-card-body">
+                        <p class="sol-pdf-card-title">PDF asociado a esta tutoría</p>
+                        <p class="sol-pdf-card-meta">Actualizado el {{ trayectoria_reporte.created_at|date:'d/m/Y H:i' }}</p>
+                      </div>
+                      <button type="button" class="sol-pdf-preview-btn open-trayectoria-version" id="open-trayectoria-dialog" aria-haspopup="dialog" aria-controls="trayectoria-dialog" aria-label="Vista previa de la trayectoria académica" data-view-url="{{ trayectoria_view_url }}" data-download-url="{{ trayectoria_download_url }}" data-file-name="{{ trayectoria_file_name }}"><i class="bi bi-eye" aria-hidden="true"></i><span>Ver PDF</span></button>
+                    </div>
+                  {% else %}
+                    <div class="sol-alert sol-alert-warn mb-0" role="status">
+                      <i class="bi bi-info-circle" aria-hidden="true"></i>
+                      <span>Esta tutoría no tiene un PDF académico asociado.</span>
+                    </div>
+                  {% endif %}
+                </section>
+
+                <div class="d-flex justify-content-end mb-2">
+                  <button type="button"
+                          class="btn btn-outline-secondary btn-sm"
+                          id="reportDetailsToggle"
+                          data-bs-toggle="collapse"
+                          data-bs-target="#reportDetailsPanel"
+                          aria-expanded="false"
+                          aria-controls="reportDetailsPanel">
+                    <i class="bi bi-chevron-down me-1" aria-hidden="true"></i>
+                    <span class="report-details-label--show">Mostrar detalles</span>
+                    <span class="report-details-label--hide">Ocultar detalles</span>
+                  </button>
+                </div>
+                <div class="collapse mb-4" id="reportDetailsPanel">
+                  <div class="accordion" id="historialAlumnoAccordion">
                   <div class="accordion-item">
                     <h2 class="accordion-header" id="headingTemaResumen">
                       <button class="accordion-button"
@@ -340,6 +301,7 @@
                       </div>
                     </div>
                   </div>
+                  </div>
                 </div>
 
                 <form method="POST"
@@ -410,7 +372,7 @@
                     </div>
                   </fieldset>
                   <div id="no-attendance-notice" class="alert alert-warning py-2" role="status" aria-live="polite" hidden>
-                    No se puede guardar el reporte mientras la asistencia esté marcada como “No”. Si la tutoría debe cerrarse, usa “Cancelar tutoría”.
+                    Al guardar se registrará la inasistencia. Si necesitas cancelar la tutoría, usa “Cancelar tutoría”.
                   </div>
 
                   <div id="extra-fields">
@@ -734,22 +696,6 @@
       box-shadow: 0 2px 16px rgba(15, 23, 42, 0.08);
     }
 
-    .seguimiento-card-label {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.9rem;
-      color: #65717d;
-      font-size: 0.82rem;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .seguimiento-card-label i {
-      color: #bd6300;
-      font-size: 1rem;
-    }
-
     .seguimiento-report-header-text {
       min-width: 0;
       flex: 1;
@@ -775,27 +721,6 @@
     .seguimiento-page .container-fluid {
         margin-top: var(--floating-back-clearance, 0px);
         transition: margin-top 0.15s ease;
-    }
-
-    .metric-box {
-        background-color: #fff7ef;
-        border: 1px solid #ffe2c0;
-        border-radius: 0.75rem;
-        padding: 0.75rem;
-        height: 100%;
-    }
-
-    .metric-label {
-        margin-bottom: 0.15rem;
-        color: #6a737d;
-        font-size: 0.8rem;
-    }
-
-    .metric-value {
-        margin-bottom: 0;
-        color: #cc6f00;
-        font-size: 1.25rem;
-        font-weight: 700;
     }
 
     .tema-badge {
@@ -925,6 +850,20 @@
         padding: 0.9rem 1rem;
     }
 
+      #reportDetailsToggle[aria-expanded="true"] .report-details-label--show,
+      #reportDetailsToggle[aria-expanded="false"] .report-details-label--hide {
+        display: none;
+      }
+
+      #reportDetailsToggle i {
+        display: inline-block;
+        transition: transform 0.2s ease;
+      }
+
+      #reportDetailsToggle[aria-expanded="true"] i {
+        transform: rotate(180deg);
+      }
+
     .reporte-header-meta-title {
         color: #8e4f00;
         font-size: 0.9rem;
@@ -970,29 +909,19 @@
         min-height: 46px;
     }
 
-    .student-email {
-        overflow-wrap: anywhere;
-        word-break: break-word;
-    }
-
-    @media (max-width: 1199.98px) {
-        .student-info-list dt,
-        .student-info-list dd {
-            flex: 0 0 100%;
-            max-width: 100%;
-        }
-
-        .student-info-list dt {
-            margin-bottom: 0.2rem;
-        }
-
-        .student-info-list dd {
-            margin-bottom: 0.7rem;
-        }
-
-        .student-info-list dd:last-child {
-            margin-bottom: 0;
-        }
+    .action-buttons .action-btn--inasistencia {
+      --bs-btn-bg: #35627d;
+      --bs-btn-color: #fff;
+      --bs-btn-border-color: #35627d;
+      --bs-btn-hover-bg: #294d63;
+      --bs-btn-hover-color: #fff;
+      --bs-btn-hover-border-color: #294d63;
+      --bs-btn-focus-bg: #294d63;
+      --bs-btn-focus-color: #fff;
+      --bs-btn-active-bg: #223f51;
+      --bs-btn-active-color: #fff;
+      --bs-btn-active-border-color: #223f51;
+      --bs-btn-box-shadow: 0 4px 9px -4px rgba(53, 98, 125, .45);
     }
 
     @media (min-width: 992px) {
@@ -1048,6 +977,10 @@
         const asesoriaInputs = document.querySelectorAll("input[name='asesoria_especializada']");
 
         const extraFields = document.getElementById('extra-fields');
+        const requiredWhenAttended = new WeakMap();
+        extraFields.querySelectorAll('input, select, textarea').forEach(function (control) {
+          requiredWhenAttended.set(control, control.required);
+        });
         const becaField = document.getElementById('beca-field');
         const aspectosField = document.getElementById('aspectos-field');
         const becaInput = document.getElementById('beca-otorgada-input');
@@ -1261,12 +1194,11 @@
             }
         }
 
-        function setExtraFieldsDisabled(disabled) {
-            const controls = extraFields.querySelectorAll('input, select, textarea');
-            controls.forEach(function (control) {
-                control.disabled = disabled;
+          function setExtraFieldsRequired(required) {
+            extraFields.querySelectorAll('input, select, textarea').forEach(function (control) {
+              control.required = required && requiredWhenAttended.get(control);
             });
-        }
+          }
 
         function setFormReadOnly(readOnly) {
             const controls = seguimientoForm.querySelectorAll('input, select, textarea');
@@ -1286,13 +1218,20 @@
             if (seguimientoCompletado && !editingUnlocked) {
                 setFormReadOnly(true);
                 guardarBtn.disabled = false;
+              guardarBtn.classList.remove('action-btn--inasistencia');
+                extraFields.hidden = noAsistio;
                 cancelFormWrapper.style.display = 'none';
                 cancelarBtn.disabled = true;
                 return;
             }
 
-            setExtraFieldsDisabled(noAsistio);
-            guardarBtn.disabled = noAsistio;
+            extraFields.hidden = noAsistio;
+            setExtraFieldsRequired(!noAsistio);
+            guardarBtn.classList.toggle('action-btn--inasistencia', noAsistio);
+            guardarBtn.disabled = false;
+            guardarBtn.textContent = noAsistio
+              ? 'Registrar inasistencia'
+              : (seguimientoCompletado ? 'Guardar cambios' : 'Guardar reporte');
             cancelFormWrapper.style.display = 'block';
             cancelarBtn.disabled = !noAsistio;
 
@@ -1326,11 +1265,14 @@
         }
 
         function confirmarGuardarCambios() {
+            const registrarInasistencia = getCheckedValue('asistencia') === 'False';
             showConfirmDialog({
-              title: 'Guardar cambios',
-              message: '¿Confirmas guardar los cambios del reporte y actualizar su historial?',
+              title: registrarInasistencia ? 'Registrar inasistencia' : 'Guardar cambios',
+              message: registrarInasistencia
+                ? '¿Confirmas guardar los cambios y registrar la inasistencia del alumno?'
+                : '¿Confirmas guardar los cambios del reporte y actualizar su historial?',
               cancelLabel: 'Seguir editando',
-              confirmLabel: 'Guardar cambios',
+              confirmLabel: registrarInasistencia ? 'Registrar inasistencia' : 'Guardar cambios',
             }).then(function (guardarCambios) {
               if (!guardarCambios) return;
               saveConfirmedInput.value = 'true';
@@ -1340,11 +1282,14 @@
         }
 
         function confirmarGuardarReporte() {
+            const registrarInasistencia = getCheckedValue('asistencia') === 'False';
             showConfirmDialog({
-              title: 'Guardar reporte',
-              message: '¿Confirmas guardar el reporte de seguimiento y enviar la notificación al alumno?',
+              title: registrarInasistencia ? 'Registrar inasistencia' : 'Guardar reporte',
+              message: registrarInasistencia
+                ? '¿Confirmas registrar que el alumno no asistió a esta tutoría?'
+                : '¿Confirmas guardar el reporte de seguimiento?',
               cancelLabel: 'Seguir revisando',
-              confirmLabel: 'Guardar reporte',
+              confirmLabel: registrarInasistencia ? 'Registrar inasistencia' : 'Guardar reporte',
             }).then(function (confirmacion) {
               if (!confirmacion) {
                 return;
@@ -1490,6 +1435,5 @@
         toggleAsistencia();
     });
     </script>
-
   {% endblock %}
 {% endwith %}

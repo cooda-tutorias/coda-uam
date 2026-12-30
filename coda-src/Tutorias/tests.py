@@ -33,6 +33,7 @@ from Tutorias.constants import (
     VENCIDA,
     REPORTADA,
     REALIZADA,
+    INASISTENCIA,
     MOTIVO_RECHAZO_OTRO,
 )
 from notifications.models import Notification
@@ -382,7 +383,7 @@ class PanelTutoriasAlumnoTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '<h1 class="sol-title">Nueva solicitud de tutoría</h1>')
         self.assertContains(response, 'Historial académico (PDF)')
-        self.assertContains(response, 'Estado académico actual')
+        self.assertNotContains(response, 'Estado académico actual')
         self.assertContains(response, 'Consultar trayectoria vigente')
         self.assertContains(response, 'data-trajectory-value')
         self.assertContains(response, 'data-trajectory-toggle data-next-value=""')
@@ -397,6 +398,7 @@ class PanelTutoriasAlumnoTests(TestCase):
         self.assertContains(response, 'Abrir en otra pestaña')
         self.assertContains(response, 'id="sol-chip-search"')
         self.assertContains(response, 'new Intl.Collator("es", { sensitivity: "base" })')
+        self.assertContains(response, 'const firstIsOther = first.querySelector("input").value === "OTRO";')
         self.assertContains(response, 'class="sol-section-block"')
         self.assertContains(response, 'formularios_tutoria.css?v=3')
         self.assertContains(response, 'id="otro-campo-container" class="sol-otro-wrap" style="display:none"')
@@ -726,15 +728,16 @@ class PanelTutoriasAlumnoTests(TestCase):
             PROPUESTA,
             fecha=self.fecha_pasada(),
         )
-        aceptada_realizada = self.crear_tutoria(
-            ACEPTADO,
-            fecha=self.fecha_pasada(),
-            asistencia=None,
-        )
         aceptada_reportada = self.crear_tutoria(
             ACEPTADO,
             fecha=self.fecha_pasada(),
             asistencia=True,
+            fecha_reporte=timezone.now(),
+        )
+        aceptada_inasistencia = self.crear_tutoria(
+            ACEPTADO,
+            fecha=self.fecha_pasada(),
+            asistencia=False,
             fecha_reporte=timezone.now(),
         )
 
@@ -748,12 +751,14 @@ class PanelTutoriasAlumnoTests(TestCase):
         self.assertEqual(propuesta_vencida.estado_efectivo, VENCIDA)
         self.assertEqual(aceptada_realizada.estado_efectivo, REALIZADA)
         self.assertEqual(aceptada_reportada.estado_efectivo, REPORTADA)
+        self.assertEqual(aceptada_inasistencia.estado_efectivo, INASISTENCIA)
         self.assertIn(pendiente_vencida, solicitadas)
         self.assertIn(propuesta_vencida, solicitadas)
         self.assertNotIn(aceptada_realizada, agendadas)
         self.assertNotIn(aceptada_reportada, agendadas)
         self.assertIn(aceptada_realizada, historial)
         self.assertIn(aceptada_reportada, historial)
+        self.assertIn(aceptada_inasistencia, historial)
 
     def test_no_muestra_tutorias_de_otro_alumno(self):
         propia = self.crear_tutoria(PENDIENTE)
@@ -780,6 +785,7 @@ class PanelTutoriasAlumnoTests(TestCase):
             CANCELADO,
             REALIZADA,
             REPORTADA,
+            INASISTENCIA,
         ]:
             self.crear_tutoria(estado)
 
@@ -1056,7 +1062,61 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
 
         self.assert_en_pestana('historial', REALIZADA)
 
-    def test_caso_15_tutor_registra_reporte_de_tutoria_realizada(self):
+    def test_tutor_registra_inasistencia_desde_el_reporte(self):
+        self.tutoria.estado = ACEPTADO
+        self.tutoria.fecha = timezone.now() - timedelta(minutes=1)
+        self.tutoria.save(update_fields=['estado', 'fecha'])
+        self.client.force_login(self.tutor)
+
+        response = self.client.post(
+            reverse('save_seguimiento', args=[self.tutoria.pk]),
+            {
+                'estado_alumno_actual': 1,
+                'asistencia': False,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.tutoria.refresh_from_db()
+        self.assertFalse(self.tutoria.asistencia)
+        self.assertIsNotNone(self.tutoria.fecha_reporte)
+        self.assertEqual(self.tutoria.estado_efectivo, INASISTENCIA)
+
+    def test_formulario_admite_inasistencia_sin_datos_de_atencion(self):
+        form = FormSeguimiento(
+            data={
+                'estado_alumno_actual': 1,
+                'asistencia': False,
+            },
+            instance=self.tutoria,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_reporte_muestra_beca_antigua_sin_exigir_firma(self):
+        ahora = timezone.now()
+        self.tutoria.fecha = ahora - timedelta(days=11)
+        self.tutoria.firma_documentos_beca = False
+        self.tutoria.beca_otorgada = 'Beca registrada anteriormente'
+        self.tutoria.save(update_fields=['fecha', 'firma_documentos_beca', 'beca_otorgada'])
+        for dias_atras in range(10):
+            Tutoria.objects.create(
+                tutor=self.tutor,
+                alumno=self.alumno,
+                tema=['BEC'],
+                descripcion='Tutoría reciente de prueba',
+                fecha=ahora - timedelta(days=dias_atras),
+                estado=PENDIENTE,
+            )
+        self.client.force_login(self.tutor)
+
+        response = self.client.get(reverse('save_seguimiento', args=[self.tutoria.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Beca registrada anteriormente')
+
+    @patch('Tutorias.views.tutoria_notification_requested.send')
+    def test_caso_15_tutor_registra_reporte_de_tutoria_realizada(self, send_notification):
         self.tutoria.estado = ACEPTADO
         self.tutoria.fecha = timezone.now() - timedelta(minutes=1)
         self.tutoria.save(update_fields=['estado', 'fecha'])
@@ -1082,6 +1142,7 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
         self.tutoria.refresh_from_db()
         self.assertIsNotNone(self.tutoria.fecha_reporte)
         self.assert_en_pestana('historial', REPORTADA)
+        send_notification.assert_not_called()
 
     def test_seguimiento_regresar_y_atras_apuntan_al_panel_nuevo(self):
         self.tutoria.estado = ACEPTADO
@@ -1098,7 +1159,8 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
         self.assertContains(response, f'const fallbackUrl = "{panel_url}"')
         self.assertContains(response, "message: 'Falta completar: ' + fieldName + '.'")
         self.assertContains(response, "mostrarCampoRequerido(seguimientoForm.querySelector('input:invalid, select:invalid, textarea:invalid'))")
-        self.assertContains(response, '¿Confirmas guardar el reporte de seguimiento y enviar la notificación al alumno?')
+        self.assertNotContains(response, 'enviar la notificación al alumno')
+        self.assertContains(response, '¿Confirmas guardar el reporte de seguimiento?')
         self.assertContains(response, 'confirmarGuardarReporte();')
         self.assertContains(
             response,
@@ -1119,7 +1181,7 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
         self.assertContains(response, 'id="form-errors"')
         self.assertContains(response, 'Selecciona un nivel de impacto antes de guardar el reporte.')
 
-    def test_seguimiento_explica_por_que_no_puede_guardarse_sin_asistencia(self):
+    def test_seguimiento_explica_como_registrar_inasistencia(self):
         self.tutoria.estado = ACEPTADO
         self.tutoria.fecha = timezone.now() - timedelta(minutes=1)
         self.tutoria.save(update_fields=['estado', 'fecha'])
@@ -1131,9 +1193,24 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
         self.assertContains(response, 'formularios_tutoria.css?v=5')
         self.assertContains(response, 'seguimiento-report-body')
         self.assertContains(response, 'class="sol-header seguimiento-report-header mb-3"')
-        self.assertContains(response, 'seguimiento-card-label')
+        self.assertNotContains(response, 'seguimiento-card-label')
+        self.assertContains(response, 'id="reporte-trayectoria-title"')
         self.assertContains(response, '<h1 class="sol-title">Reporte de seguimiento</h1>')
         self.assertContains(response, 'Consulta los datos generales y registra el seguimiento de esta tutoría.')
+        self.assertContains(response, 'Datos generales')
+        self.assertNotContains(response, 'Datos del alumno')
+        self.assertNotContains(response, 'Datos de la tutoría')
+        self.assertContains(response, 'id="reportDetailsToggle"')
+        self.assertContains(response, 'data-bs-target="#reportDetailsPanel"')
+        self.assertContains(response, 'id="historialAlumnoAccordion"')
+        self.assertContains(response, 'Mostrar detalles')
+        self.assertContains(response, 'Ocultar detalles')
+        self.assertContains(response, self.tutoria.alumno.nombre_completo)
+        self.assertContains(response, self.tutoria.alumno.matricula)
+        self.assertContains(response, self.tutoria.alumno.email)
+        self.assertContains(response, self.tutoria.alumno.get_carrera_display())
+        self.assertContains(response, self.tutoria.alumno.trimestre_ingreso or 'Sin registro')
+        self.assertNotContains(response, 'student-info-list')
         self.assertContains(response, 'Tutor asignado a esta tutoría')
         self.assertContains(response, self.tutoria.tutor.get_full_name())
         self.assertContains(response, '.impact-option:has(input:checked)')
@@ -1143,7 +1220,10 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
         self.assertContains(response, 'Historial académico (PDF)')
         self.assertContains(response, 'Esta tutoría no tiene un PDF académico asociado.')
         self.assertContains(response, 'id="no-attendance-notice"')
-        self.assertContains(response, 'No se puede guardar el reporte mientras la asistencia esté marcada como “No”.')
+        self.assertContains(response, 'Al guardar se registrará la inasistencia.')
+        self.assertContains(response, "guardarBtn.textContent = noAsistio")
+        self.assertContains(response, "'Registrar inasistencia'")
+        self.assertContains(response, "guardarBtn.classList.toggle('action-btn--inasistencia', noAsistio)")
         self.assertContains(response, "confirmTone: 'danger'")
         self.assertContains(response, 'noAttendanceNotice.hidden = !noAsistio')
 
@@ -1166,6 +1246,7 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
                 response = self.client.get(reverse('save_seguimiento', args=[self.tutoria.pk]))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="reporte-trayectoria-title"')
         self.assertContains(response, 'Historial académico (PDF)')
         self.assertContains(response, 'PDF asociado a esta tutoría')
         self.assertContains(
@@ -1429,7 +1510,8 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
         self.assertEqual(self.tutoria.observaciones, 'Observación original')
         self.assertFalse(self.tutoria.historial_cambios.exists())
 
-    def test_edicion_confirmada_guarda_y_registra_auditoria(self):
+    @patch('Tutorias.views.tutoria_notification_requested.send')
+    def test_edicion_confirmada_guarda_y_registra_auditoria(self, send_notification):
         self.tutoria.estado = ACEPTADO
         self.tutoria.fecha = timezone.now() - timedelta(minutes=1)
         self.tutoria.fecha_reporte = timezone.now() - timedelta(minutes=1)
@@ -1451,6 +1533,7 @@ class MatrizTransicionesTutoriaIntegrationTests(TestCase):
         cambio = self.tutoria.historial_cambios.latest('fecha_cambio')
         self.assertIn('Observaciones', cambio.cambios_realizados)
         self.assertIn('Observación original', cambio.cambios_realizados)
+        send_notification.assert_not_called()
         self.assertIn('Observación editada', cambio.cambios_realizados)
 
     def test_caso_16_solicitud_pendiente_vence(self):
@@ -2877,29 +2960,36 @@ class NotificacionesTutoriaTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['alumno@example.com'])
 
-    def test_edicion_muestra_selector_de_agenda_y_fecha_sugerida(self):
+    def test_edicion_muestra_fecha_actual_sin_selector_de_agenda(self):
         self.client.force_login(self.tutor)
 
         response = self.client.get(reverse('Tutorias-update', args=[self.tutoria.pk]))
 
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.context['estados_alumno'])
+        self.assertNotContains(response, 'Estado del alumno')
+        self.assertNotContains(response, 'name="estado_alumno_historico"')
+        self.assertNotContains(response, 'Estado de la tutoría')
+        self.assertNotContains(response, 'name="estado_tutoria"')
         self.assertContains(response, '<h1 class="sol-title">Editar tutoría</h1>')
         self.assertContains(response, 'Modifica los campos y guarda los cambios.')
         self.assertContains(response, 'class="sol-card"')
-        self.assertContains(response, 'formularios_tutoria.css?v=3')
+        self.assertContains(response, 'formularios_tutoria.css?v=4')
         self.assertContains(response, 'id="sol-chip-search"')
         self.assertContains(response, 'new Intl.Collator("es", { sensitivity: "base" })')
-        self.assertContains(response, 'id="btnAbrirModalCita"')
-        self.assertContains(response, 'id="modalAgendarCita"')
+        self.assertContains(response, 'Fecha actual:')
+        self.assertContains(response, 'id="sol-agenda-tooltip"')
+        self.assertContains(response, 'data-bs-toggle="tooltip"')
+        self.assertContains(response, 'title="Cambia el horario desde la agenda de tutorías."')
+        self.assertNotContains(response, 'id="btnAbrirModalCita"')
+        self.assertNotContains(response, 'id="modalAgendarCita"')
         self.assertContains(response, 'id="sol-confirm-dialog"')
         self.assertContains(response, 'class="neutral-dialog-panel"')
         self.assertNotContains(response, 'sol-confirm-panel')
         self.assertContains(response, 'data-confirm-cancel')
         self.assertContains(response, 'Al guardar este cambio de horario se notificará al alumno.')
-        self.assertContains(response, 'name="horario_tutor"')
-        self.assertContains(response, 'name="franja_seleccionada"')
-        self.assertContains(response, 'name="fecha_sugerida"')
+        self.assertNotContains(response, 'name="horario_tutor"')
+        self.assertNotContains(response, 'name="franja_seleccionada"')
+        self.assertNotContains(response, 'name="fecha_sugerida"')
 
     def test_historial_de_edicion_cuenta_todas_las_ediciones_y_pagina_de_cinco(self):
         HistorialCambioTutoria.objects.bulk_create([

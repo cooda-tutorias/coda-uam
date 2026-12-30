@@ -828,7 +828,6 @@ class TutoriaUpdateView(BaseAccessMixin, UpdateView):
         historial_cambios = self.object.historial_cambios.all()
         context["historial_cambios"] = historial_cambios
         context["historial_cambios_total"] = historial_cambios.count()
-        context["estados_alumno"] = ESTADOS_ALUMNO[1:]
         context['tutor'] = self.object.tutor
         context['tiene_horarios'] = HorarioTutor.objects.filter(
             tutor=self.object.tutor, activo=True
@@ -2165,7 +2164,7 @@ class VerTutoriasTutorTabView(TutorViewMixin, ListView):
         )
 
         # 3. Historial: ordenadas por fecha de la cita (las más recientes primero)
-        historial = [t for t in tutorias if t.estado_efectivo in [REALIZADA, REPORTADA, RECHAZADO, CANCELADO]]
+        historial = [t for t in tutorias if t.estado_efectivo in [REALIZADA, REPORTADA, INASISTENCIA, RECHAZADO, CANCELADO]]
         context['tutorias_historial'] = sorted(
             historial, key=lambda t: t.fecha, reverse=True
         )
@@ -2216,7 +2215,7 @@ class VerTutoriasAlumnoListView(LoginRequiredMixin, ListView):
         )
 
         # 3. Historial: ordenadas por fecha de la cita (las más recientes primero)
-        historial = [t for t in tutorias if t.estado_efectivo in [REALIZADA, REPORTADA, RECHAZADO, CANCELADO]]
+        historial = [t for t in tutorias if t.estado_efectivo in [REALIZADA, REPORTADA, INASISTENCIA, RECHAZADO, CANCELADO]]
         context['tutorias_historial'] = sorted(
             historial, key=lambda t: t.fecha, reverse=True
         )
@@ -2628,20 +2627,12 @@ class RealizarSeguimientoView(TutorViewMixin, UpdateView):
             for codigo, total in tema_counter.most_common()
         ]
 
-        impactos_ultimas_5 = [
-            t.impacto_tutoria
-            for t in tutorias_recientes
-            if t.impacto_tutoria not in (None, 0)
-        ][:5]
-        promedio_impacto = None
-        if impactos_ultimas_5:
-            promedio_impacto = round(sum(impactos_ultimas_5) / len(impactos_ultimas_5), 1)
-
-        total_tutorias = tutorias_alumno_qs.count()
-        total_asistidas = tutorias_alumno_qs.filter(asistencia=True).count()
-
         becas_registradas = [
-            t for t in tutorias_recientes if t.firma_documentos_beca and t.beca_otorgada
+            tutoria
+            for tutoria in tutorias_alumno_qs.filter(
+                beca_otorgada__isnull=False
+            ).exclude(beca_otorgada='')
+            if tutoria.beca_otorgada.strip()
         ]
 
         context.update({
@@ -2654,16 +2645,12 @@ class RealizarSeguimientoView(TutorViewMixin, UpdateView):
             'trayectoria_download_url': trayectoria_download_url,
             'trayectoria_file_name': trayectoria_file_name,
             'becas_registradas': becas_registradas,
-            'promedio_impacto': promedio_impacto,
-            'total_tutorias_alumno': total_tutorias,
-            'total_tutorias_asistidas': total_asistidas,
             'seguimiento_completado': self._has_existing_report(tutoria_actual),
         })
 
         return context
 
     def form_valid(self, form: BaseModelForm) -> HttpResponse:
-        tutor = Tutor.objects.get(pk=self.request.user)
         original_tutoria = self.get_object()
         seguimiento_completado = self._has_existing_report(original_tutoria)
         edit_confirmed = self.request.POST.get('edit_confirmed') == 'true'
@@ -2680,7 +2667,7 @@ class RealizarSeguimientoView(TutorViewMixin, UpdateView):
         ):
             messages.error(
                 self.request,
-                'Confirma la edición y el guardado del reporte para registrar cambios y enviar la notificación al alumno.',
+                'Confirma la edición y el guardado del reporte para registrar los cambios en el historial.',
             )
             return self.form_invalid(form)
 
@@ -2707,14 +2694,6 @@ class RealizarSeguimientoView(TutorViewMixin, UpdateView):
                 cambios_realizados=change_summary,
             )
 
-        #TODO: ajustar el manejador de notificaciones por correo porque el nombre del evento
-        # ya cambió.
-        tutoria_notification_requested.send(
-            sender=self.__class__,
-            event= EventoTutoria.TUTORIA_INFORME_REGISTRADO, #"seguimiento_registrado",
-            tutoria=self.object,
-            actor=tutor,
-        )
         if self._is_modal_request():
             return JsonResponse({'ok': True})
         return response

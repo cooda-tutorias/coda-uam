@@ -1,13 +1,16 @@
 import hashlib
 import tempfile
+from datetime import timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from django.urls import reverse
 
 from Usuarios.constants import ALUMNO, TUTOR
 from Usuarios.models import Alumno, Tutor, TrayectoriaVersion
+from Tutorias.models import HistorialCambioTutoria, Tutoria
 
 
 @override_settings(DEFAULT_FILE_STORAGE='custom_storages.PrivateFileSystemStorage')
@@ -232,3 +235,127 @@ class TrayectoriaBackendTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="trayectoria-dialog"')
         self.assertNotContains(response, 'id="subir-trayectoria-dialog"')
+        self.assertContains(response, 'No hay una trayectoria académica activa para consultar.')
+
+    def test_tutor_solo_ve_la_version_activa_mas_reciente(self):
+        self.client.force_login(self.alumno)
+        self._subir('anterior.pdf')
+        version_anterior = TrayectoriaVersion.objects.get(alumno=self.alumno, is_active=True)
+        self._subir('actual.pdf')
+        version_activa = TrayectoriaVersion.objects.get(alumno=self.alumno, is_active=True)
+        self.client.force_login(self.tutor)
+
+        response = self.client.get(reverse('perfil-alumno', kwargs={'pk': self.alumno.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, version_activa.original_filename)
+        self.assertNotContains(response, version_anterior.original_filename)
+        self.assertNotContains(response, 'id="trayectoria-table"')
+        self.assertNotContains(response, '7 versiones disponibles')
+        self.assertNotContains(response, 'id="subir-trayectoria-dialog"')
+
+        url_version_activa = f'{self.url_ver}?version_id={version_activa.pk}'
+        url_version_anterior = f'{self.url_ver}?version_id={version_anterior.pk}'
+        self.assertEqual(self.client.get(url_version_activa).status_code, 200)
+        self.assertEqual(self.client.get(url_version_anterior).status_code, 404)
+
+    def test_tutor_asignado_ve_metricas_y_estado_academico_en_perfil(self):
+        tutoria_con_detalle = Tutoria.objects.create(
+            alumno=self.alumno,
+            tutor=self.tutor,
+            tema=['INS'],
+            fecha=timezone.now() - timedelta(days=1),
+            asistencia=True,
+            impacto_tutoria=3,
+            estado_alumno_historico=self.alumno.estado,
+            firma_documentos_beca=True,
+            beca_otorgada='Beca de prueba',
+            asesoria_especializada=True,
+            observaciones='Descripción de asesoría',
+            resultados_tutoria='Resultados de asesoría',
+        )
+        Tutoria.objects.create(
+            alumno=self.alumno,
+            tutor=self.tutor,
+            tema=['INS'],
+            fecha=timezone.now(),
+            asistencia=False,
+            impacto_tutoria=5,
+            estado_alumno_historico=self.alumno.estado,
+        )
+        HistorialCambioTutoria.objects.create(
+            tutoria=tutoria_con_detalle,
+            correo_editor=self.tutor.email,
+            cambios_realizados='Cambio de prueba',
+        )
+        self.client.force_login(self.tutor)
+
+        response = self.client.get(reverse('perfil-alumno', kwargs={'pk': self.alumno.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total_tutorias_alumno'], 2)
+        self.assertEqual(response.context['total_tutorias_asistidas'], 1)
+        self.assertEqual(response.context['promedio_impacto'], 4)
+        self.assertEqual(
+            response.context['estado_alumno_guardado'],
+            self.alumno.get_estado_display(),
+        )
+        self.assertContains(response, 'Resumen de tutorías')
+        self.assertContains(response, 'id="perfilTutoriasAccordion"')
+        self.assertContains(response, 'Resumen por tema de solicitudes')
+        self.assertContains(response, 'Últimas tutorías del alumno')
+        self.assertContains(response, 'Asesorías especializadas registradas')
+        self.assertContains(response, 'Becas registradas en tutorías')
+        self.assertContains(response, 'Auditoría de cambios de tutorías')
+        self.assertContains(response, 'Beca de prueba')
+        self.assertContains(response, 'Resultados de asesoría')
+        self.assertContains(response, 'Cambio de prueba')
+
+    def test_perfil_considera_impactos_anteriores_a_las_ultimas_diez_tutorias(self):
+        ahora = timezone.now()
+        for dias_atras in range(10):
+            Tutoria.objects.create(
+                alumno=self.alumno,
+                tutor=self.tutor,
+                tema=['INS'],
+                fecha=ahora - timedelta(days=dias_atras),
+                impacto_tutoria=0,
+            )
+        Tutoria.objects.create(
+            alumno=self.alumno,
+            tutor=self.tutor,
+            tema=['INS'],
+            fecha=ahora - timedelta(days=10),
+            impacto_tutoria=4,
+        )
+        self.client.force_login(self.tutor)
+
+        response = self.client.get(reverse('perfil-alumno', kwargs={'pk': self.alumno.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total_tutorias_alumno'], 11)
+        self.assertEqual(response.context['promedio_impacto'], 4)
+
+    def test_perfil_muestra_beca_antigua_sin_exigir_firma(self):
+        ahora = timezone.now()
+        tutoria_con_beca = Tutoria.objects.create(
+            alumno=self.alumno,
+            tutor=self.tutor,
+            tema=['INS'],
+            fecha=ahora - timedelta(days=11),
+            firma_documentos_beca=False,
+            beca_otorgada='Beca registrada anteriormente',
+        )
+        for dias_atras in range(10):
+            Tutoria.objects.create(
+                alumno=self.alumno,
+                tutor=self.tutor,
+                tema=['INS'],
+                fecha=ahora - timedelta(days=dias_atras),
+            )
+        self.client.force_login(self.tutor)
+
+        response = self.client.get(reverse('perfil-alumno', kwargs={'pk': self.alumno.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, tutoria_con_beca.beca_otorgada)

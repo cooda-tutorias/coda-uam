@@ -50,6 +50,7 @@ PROPUESTA = 'PRO'
 VENCIDA = 'VEN'
 REPORTADA = 'REP'
 REALIZADA = 'REA'
+INASISTENCIA = 'INA'
 
 ESTADO = [
     (ACEPTADO, 'Aceptada'),
@@ -61,6 +62,7 @@ ESTADO = [
     (VENCIDA, 'Vencida'),
     (REPORTADA, 'Registrada'),
     (REALIZADA, 'Realizada'),    
+    (INASISTENCIA, 'Inasistencia'),
 ]
 
 # Días de tolerancia para que el tutor responda a una solicitud antes de Cancelarla automáticamente.

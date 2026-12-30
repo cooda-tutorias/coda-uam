@@ -136,6 +136,9 @@ class VerTrayectoriaView(TrayectoriaAccessMixin, View):
         if not can_view_trayectoria(request.user, alumno):
             raise PermissionDenied
 
+        trayectoria_activa = alumno.trayectoria_versiones.filter(
+            is_active=True
+        ).order_by('-created_at', '-pk').first()
         version_id = request.GET.get('version_id')
         if version_id:
             try:
@@ -147,10 +150,12 @@ class VerTrayectoriaView(TrayectoriaAccessMixin, View):
                 pk=version_id,
                 alumno=alumno,
             )
+            if request.user.has_role(TUTOR) and version.pk != getattr(trayectoria_activa, 'pk', None):
+                raise Http404('No existe una trayectoria activa disponible.')
             archivo = version.archivo
             nombre = version.original_filename
         else:
-            version = alumno.trayectoria_versiones.filter(is_active=True).first()
+            version = trayectoria_activa
             if version:
                 archivo = version.archivo
                 nombre = version.original_filename

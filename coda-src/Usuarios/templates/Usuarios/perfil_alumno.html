@@ -47,22 +47,176 @@
             <div class="col-6 mb-3">
               <h6>Trayectoria Académica</h6>
               <p class="text-muted">Ingreso: {{ usuario.alumno.trimestre_ingreso|default:'Sin registro' }}</p>
-              <p class="text-muted">Estado: {{ usuario.alumno.get_estado_display }}</p>
+              <p class="text-muted">Estado actual: {{ usuario.alumno.get_estado_display }}</p>
+              <p class="text-muted">Estado guardado en la tutoría más reciente: {{ estado_alumno_guardado }}</p>
             </div>
           </div>
+          <section class="mt-3" aria-labelledby="resumen-tutorias-title">
+            <hr>
+            <h5 id="resumen-tutorias-title" class="mb-3">Resumen de tutorías</h5>
+            <div class="row g-3">
+              <div class="col-6 col-md-4">
+                <p class="small text-muted mb-1">Tutorías</p>
+                <p class="h5 mb-0">{{ total_tutorias_alumno }}</p>
+              </div>
+              <div class="col-6 col-md-4">
+                <p class="small text-muted mb-1">Asistidas</p>
+                <p class="h5 mb-0">{{ total_tutorias_asistidas }}</p>
+              </div>
+              <div class="col-12 col-md-4">
+                <p class="small text-muted mb-1">Promedio de impacto últimas 5</p>
+                <p class="h5 mb-0">{% if promedio_impacto %}{{ promedio_impacto }}/5{% else %}Sin datos{% endif %}</p>
+              </div>
+            </div>
+          </section>
+          {% if can_view_trayectoria %}
+            <section class="mt-4" aria-labelledby="actividad-tutorias-title">
+              <hr>
+              <h5 id="actividad-tutorias-title" class="mb-1">Actividad de tutorías</h5>
+              <p class="small text-muted mb-3">Consulta el historial y los detalles registrados.</p>
+              <div class="accordion" id="perfilTutoriasAccordion">
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="perfil-temas-heading">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#perfil-temas" aria-expanded="false" aria-controls="perfil-temas">Resumen por tema de solicitudes</button>
+                  </h2>
+                  <div id="perfil-temas" class="accordion-collapse collapse" aria-labelledby="perfil-temas-heading" data-bs-parent="#perfilTutoriasAccordion">
+                    <div class="accordion-body">
+                      {% if resumen_temas %}
+                        <div class="d-flex flex-wrap gap-2">
+                          {% for tema in resumen_temas %}<span class="badge rounded-pill bg-light text-dark border">{{ tema.etiqueta }}: {{ tema.total }}</span>{% endfor %}
+                        </div>
+                      {% else %}
+                        <p class="mb-0 text-muted">No hay temas registrados para este alumno.</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="perfil-recientes-heading">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#perfil-recientes" aria-expanded="false" aria-controls="perfil-recientes">Últimas tutorías del alumno</button>
+                  </h2>
+                  <div id="perfil-recientes" class="accordion-collapse collapse" aria-labelledby="perfil-recientes-heading" data-bs-parent="#perfilTutoriasAccordion">
+                    <div class="accordion-body p-0">
+                      {% if tutorias_recientes %}
+                        <div class="table-responsive">
+                          <table class="table table-sm table-hover mb-0 align-middle">
+                            <thead><tr><th scope="col">Fecha</th><th scope="col">Tema</th><th scope="col">Estado</th><th scope="col">Asistencia</th></tr></thead>
+                            <tbody>
+                              {% for item in tutorias_recientes %}
+                                <tr>
+                                  <td>{{ item.fecha|date:'d/m/Y' }}</td>
+                                  <td>{{ item.get_tema_display|join:', ' }}</td>
+                                  <td>{{ item.get_estado_display }}</td>
+                                  <td>{% if item.asistencia == True %}Sí{% elif item.asistencia == False %}No{% else %}Sin dato{% endif %}</td>
+                                </tr>
+                              {% endfor %}
+                            </tbody>
+                          </table>
+                        </div>
+                      {% else %}
+                        <p class="p-3 mb-0 text-muted">No hay tutorías previas para mostrar.</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="perfil-asesorias-heading">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#perfil-asesorias" aria-expanded="false" aria-controls="perfil-asesorias">Asesorías especializadas registradas</button>
+                  </h2>
+                  <div id="perfil-asesorias" class="accordion-collapse collapse" aria-labelledby="perfil-asesorias-heading" data-bs-parent="#perfilTutoriasAccordion">
+                    <div class="accordion-body">
+                      {% if asesorias_recientes %}
+                        <ul class="list-group list-group-flush">
+                          {% for asesoria in asesorias_recientes %}
+                            <li class="list-group-item px-0">
+                              <details>
+                                <summary class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                  <span><strong>{{ asesoria.tema }}</strong><span class="d-block small text-muted">{{ asesoria.fecha|date:'d/m/Y H:i' }} | {{ asesoria.tutor.get_full_name }}</span></span>
+                                  <span class="small text-primary">Ver detalle</span>
+                                </summary>
+                                <div class="pt-3 small">
+                                  <dl class="row mb-0">
+                                    {% if asesoria.descripcion %}<dt class="col-sm-4">Descripción</dt><dd class="col-sm-8">{{ asesoria.descripcion }}</dd>{% endif %}
+                                    {% if asesoria.resultados %}<dt class="col-sm-4">Resultados</dt><dd class="col-sm-8">{{ asesoria.resultados }}</dd>{% endif %}
+                                  </dl>
+                                </div>
+                              </details>
+                            </li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        <p class="mb-0 text-muted">No hay asesorías registradas.</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="perfil-becas-heading">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#perfil-becas" aria-expanded="false" aria-controls="perfil-becas">Becas registradas en tutorías</button>
+                  </h2>
+                  <div id="perfil-becas" class="accordion-collapse collapse" aria-labelledby="perfil-becas-heading" data-bs-parent="#perfilTutoriasAccordion">
+                    <div class="accordion-body">
+                      {% if becas_registradas %}
+                        <ul class="list-group list-group-flush">
+                          {% for beca in becas_registradas %}
+                            <li class="list-group-item px-0">
+                              <p class="mb-1"><strong>{{ beca.beca_otorgada }}</strong></p>
+                              <p class="mb-0 small text-muted">{{ beca.fecha|date:'d/m/Y H:i' }} | {{ beca.get_estado_display }}</p>
+                            </li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        <p class="mb-0 text-muted">No hay becas registradas en tutorías previas.</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="accordion-item">
+                  <h2 class="accordion-header" id="perfil-cambios-heading">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#perfil-cambios" aria-expanded="false" aria-controls="perfil-cambios">Auditoría de cambios de tutorías</button>
+                  </h2>
+                  <div id="perfil-cambios" class="accordion-collapse collapse" aria-labelledby="perfil-cambios-heading" data-bs-parent="#perfilTutoriasAccordion">
+                    <div class="accordion-body">
+                      {% if historial_cambios_alumno %}
+                        <ul class="list-group list-group-flush">
+                          {% for cambio in historial_cambios_alumno %}
+                            <li class="list-group-item px-0">
+                              <p class="mb-1"><strong>{{ cambio.tutoria.fecha|date:'d/m/Y' }} | {{ cambio.tutoria.get_tema_display|join:', ' }}</strong></p>
+                              <p class="mb-1">{{ cambio.cambios_realizados }}</p>
+                              <p class="mb-0 small text-muted">{{ cambio.fecha_cambio|date:'d/m/Y H:i' }} | {{ cambio.correo_editor }}</p>
+                            </li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        <p class="mb-0 text-muted">No hay cambios registrados para este alumno.</p>
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          {% endif %}
           <section class="mt-3" aria-labelledby="trayectoria-title">
             <hr>
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
               <div>
                 <h5 id="trayectoria-title" class="mb-1">Historial académico</h5>
-                <p class="text-muted mb-0">Versiones del documento de trayectoria del alumno.</p>
-                <p class="small text-muted mt-1 mb-0">
-                  {% if trayectoria_versiones|length == 1 %}
-                    1 versión disponible
-                  {% else %}
-                    {{ trayectoria_versiones|length }} versiones disponibles
-                  {% endif %}
-                </p>
+                {% if perfil_es_tutor %}
+                  <p class="text-muted mb-0">Documento activo de trayectoria del alumno.</p>
+                {% else %}
+                  <p class="text-muted mb-0">Versiones del documento de trayectoria del alumno.</p>
+                  <p class="small text-muted mt-1 mb-0">
+                    {% if trayectoria_versiones|length == 1 %}
+                      1 versión disponible
+                    {% else %}
+                      {{ trayectoria_versiones|length }} versiones disponibles
+                    {% endif %}
+                  </p>
+                {% endif %}
               </div>
               {% if can_manage_trayectoria %}
                 <button type="button" class="btn btn-primary btn-sm" id="subir-trayectoria-btn">
@@ -73,6 +227,52 @@
             </div>
 
             {% if can_view_trayectoria %}
+              {% if perfil_es_tutor %}
+                {% if trayectoria_activa %}
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 pt-3 border-top">
+                    <div class="d-flex align-items-start gap-3 min-w-0">
+                      <span class="d-inline-flex align-items-center justify-content-center rounded bg-light text-primary p-2" aria-hidden="true">
+                        <i class="bi bi-file-earmark-pdf fs-5"></i>
+                      </span>
+                      <div class="text-break">
+                        <p class="fw-semibold mb-1">{{ trayectoria_activa.original_filename }}</p>
+                        <p class="small text-muted mb-1">Actualizada el {{ trayectoria_activa.created_at|date:'d/m/Y H:i' }}</p>
+                        <span class="badge text-bg-success">Activa</span>
+                      </div>
+                    </div>
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm trayectoria-row-action open-trayectoria-version"
+                            data-view-url="{% url 'ver-trayectoria' usuario.pk %}?version_id={{ trayectoria_activa.pk }}"
+                            data-download-url="{% url 'ver-trayectoria' usuario.pk %}?version_id={{ trayectoria_activa.pk }}&amp;download=1"
+                            data-file-name="{{ trayectoria_activa.original_filename }}"
+                            title="Ver PDF: {{ trayectoria_activa.original_filename }}">
+                      <i class="bi bi-eye me-1" aria-hidden="true"></i>Ver PDF
+                    </button>
+                  </div>
+                {% elif usuario.alumno.trayectoria %}
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 pt-3 border-top">
+                    <div class="d-flex align-items-start gap-3 min-w-0">
+                      <span class="d-inline-flex align-items-center justify-content-center rounded bg-light text-primary p-2" aria-hidden="true">
+                        <i class="bi bi-file-earmark-pdf fs-5"></i>
+                      </span>
+                      <div class="text-break">
+                        <p class="fw-semibold mb-1">{{ usuario.alumno.trayectoria.name|cut:'Usuarios/trayectorias/' }}</p>
+                        <p class="small text-muted mb-0">Documento activo anterior al historial de versiones.</p>
+                      </div>
+                    </div>
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm trayectoria-row-action open-trayectoria-version"
+                            data-view-url="{% url 'ver-trayectoria' usuario.pk %}"
+                            data-download-url="{% url 'ver-trayectoria' usuario.pk %}?download=1"
+                            data-file-name="{{ usuario.alumno.trayectoria.name|cut:'Usuarios/trayectorias/' }}"
+                            title="Ver PDF de trayectoria">
+                      <i class="bi bi-eye me-1" aria-hidden="true"></i>Ver PDF
+                    </button>
+                  </div>
+                {% else %}
+                  <p class="small text-muted mt-3 mb-0" role="status">No hay una trayectoria académica activa para consultar.</p>
+                {% endif %}
+              {% else %}
               <div class="table-responsive mt-3">
                 <table class="table table-sm align-middle mb-0 trayectoria-table{% if trayectoria_versiones|length > trayectoria_limite_inicial %} is-paged{% endif %}" id="trayectoria-table">
                   <thead>
@@ -156,6 +356,7 @@
                     </button>
                   </div>
                 </div>
+              {% endif %}
               {% endif %}
             {% endif %}
           </section>
