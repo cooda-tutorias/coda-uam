@@ -728,6 +728,11 @@ class PanelTutoriasAlumnoTests(TestCase):
             PROPUESTA,
             fecha=self.fecha_pasada(),
         )
+        aceptada_realizada = self.crear_tutoria(
+            ACEPTADO,
+            fecha=self.fecha_pasada(),
+            asistencia=True,
+        )
         aceptada_reportada = self.crear_tutoria(
             ACEPTADO,
             fecha=self.fecha_pasada(),
