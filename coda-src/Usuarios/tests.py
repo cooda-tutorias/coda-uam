@@ -574,6 +574,71 @@ class TutorResourceTests(TestCase):
         self.assertNotIn("second_last_name", campos)
 
 
+class SexoOpcionalAlumnoFormTests(TestCase):
+    def setUp(self):
+        self.tutor = Tutor.objects.create_user(
+            matricula="12345",
+            email="tutor.sexo@example.com",
+            coordinacion="COM",
+        )
+        self.datos = {
+            "first_name": "Ana",
+            "last_name": "López",
+            "matricula": "2223028388",
+            "email": "alumno.sexo@example.com",
+            "carrera": "COM",
+            "tutor_asignado": self.tutor.pk,
+            "rfc": "RFC123",
+            "trimestre_ingreso": "22-O",
+            "estado": "1",
+        }
+
+    def test_alta_acepta_sexo_vacio_o_valido_y_rechaza_otro(self):
+        for indice, (sexo, esperado) in enumerate((("", None), ("M", "M"), ("F", "F"))):
+            with self.subTest(sexo=sexo):
+                datos = {
+                    **self.datos,
+                    "matricula": f"222302838{indice}",
+                    "email": f"alumno.sexo{indice}@example.com",
+                    "sexo": sexo,
+                    "password1": "UnaClaveSegura123!",
+                    "password2": "UnaClaveSegura123!",
+                }
+                formulario = FormAlumno(data=datos)
+                self.assertTrue(formulario.is_valid(), formulario.errors)
+                alumno = formulario.save()
+                alumno.refresh_from_db()
+                self.assertEqual(alumno.sexo, esperado)
+
+        formulario = FormAlumno(data={**datos, "sexo": "X"})
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("sexo", formulario.errors)
+
+    def test_edicion_actualiza_conserva_y_permite_borrar_sexo(self):
+        alumno = Alumno.objects.create_user(
+            matricula=self.datos["matricula"],
+            email=self.datos["email"],
+            sexo="F",
+            tutor_asignado=self.tutor,
+        )
+        casos = (
+            ({**self.datos, "sexo": "M"}, "M"),
+            (self.datos, "M"),
+            ({**self.datos, "sexo": ""}, None),
+        )
+        for datos, esperado in casos:
+            with self.subTest(sexo=datos.get("sexo", "omitido")):
+                formulario = FormAlumnoUpdate(data=datos, instance=alumno)
+                self.assertTrue(formulario.is_valid(), formulario.errors)
+                formulario.save()
+                alumno.refresh_from_db()
+                self.assertEqual(alumno.sexo, esperado)
+
+        formulario = FormAlumnoUpdate(data={**self.datos, "sexo": "X"}, instance=alumno)
+        self.assertFalse(formulario.is_valid())
+        self.assertIn("sexo", formulario.errors)
+
+
 class NormalizacionImportacionAlumnosTests(TestCase):
     def test_acepta_abreviaturas_oficiales_codigos_y_nombres(self):
         for codigo, nombre, oficial in (

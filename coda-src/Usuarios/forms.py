@@ -121,7 +121,7 @@ class FormAlumno(FormUsuario):
     estado = forms.ChoiceField(choices=ESTADOS_ALUMNO)
     trimestre_ingreso = forms.CharField(max_length=30)
     rfc = forms.CharField(max_length=30)
-    sexo = forms.ChoiceField(choices=SEXOS)
+    sexo = forms.TypedChoiceField(choices=SEXOS, required=False, empty_value=None)
 
     class Meta:
         model = Alumno
@@ -227,7 +227,7 @@ class FormAlumnoUpdate(forms.ModelForm):
     estado = forms.ChoiceField(choices=ESTADOS_ALUMNO)
     trimestre_ingreso = forms.CharField(max_length=30)
     rfc = forms.CharField()
-    sexo = forms.ChoiceField(choices=SEXOS)
+    sexo = forms.TypedChoiceField(choices=SEXOS, required=False, empty_value=None)
 
     class Meta:
         model = Alumno
@@ -242,6 +242,11 @@ class FormAlumnoUpdate(forms.ModelForm):
         self.fields['tutor_asignado'].label_from_instance = lambda obj: (
             f"{obj.matricula} - {obj.nombre_completo} | {obj.coordinacion}"
         )
+
+    def clean_sexo(self):
+        if self.add_prefix('sexo') not in self.data:
+            return self.instance.sexo
+        return self.cleaned_data['sexo']
 
 class FormVerAlumnos(forms.Form):
     trimestre_ingreso = forms.ChoiceField(required=False, label="Trimestre de ingreso")
