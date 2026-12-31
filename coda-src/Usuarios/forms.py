@@ -136,7 +136,9 @@ class FormAlumno(FormUsuario):
         coordinacion_dict = dict(CARRERAS);
 
         # muestra el nombre completo del tutor en lugar de la matricula.
-        self.fields['tutor_asignado'].label_from_instance =  lambda obj: f"{obj.matricula} - {obj.first_name} {obj.last_name} | {obj.coordinacion}";
+        self.fields['tutor_asignado'].label_from_instance = lambda obj: (
+            f"{obj.matricula} - {obj.nombre_completo} | {obj.coordinacion}"
+        )
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -238,7 +240,7 @@ class FormAlumnoUpdate(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__( *args, **kwargs)
         self.fields['tutor_asignado'].label_from_instance = lambda obj: (
-            f"{obj.matricula} - {obj.first_name} {obj.last_name} | {obj.coordinacion}"
+            f"{obj.matricula} - {obj.nombre_completo} | {obj.coordinacion}"
         )
 
 class FormVerAlumnos(forms.Form):

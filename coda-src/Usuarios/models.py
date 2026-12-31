@@ -73,12 +73,8 @@ class Usuario(AbstractUser):
         para evitar mostrar 'None' en la interfaz.
         """
         
-        # Creamos una lista con las partes del nombre
-        partes = [self.first_name, self.last_name, self.second_last_name]
-        
-        # 1. filter(None, partes) elimina los valores vacíos o Nulos
-        # 2. " ".join(...) los une con un espacio
-        return " ".join(filter(None, partes))
+        partes = (self.first_name, self.last_name, self.second_last_name)
+        return " ".join(parte.strip() for parte in partes if parte and parte.strip())
 
     @property
     def is_tutor(self):

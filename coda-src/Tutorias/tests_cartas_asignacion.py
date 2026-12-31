@@ -16,9 +16,11 @@ from .services.oficios import normalizar_numero_oficio
 
 class CartasAsignacionTests(SimpleTestCase):
     def setUp(self):
-        self.tutor = SimpleNamespace(matricula='99', first_name='Ana', last_name='Pérez', second_last_name='López', sexo='F',
+        self.tutor = SimpleNamespace(matricula='99', first_name='Ana', last_name='Pérez', second_last_name='López',
+                                     nombre_completo='Ana Pérez López', sexo='F',
                                      get_coordinacion_display=lambda: 'Ingeniería en Computación')
         self.alumno = SimpleNamespace(matricula='123', first_name='Luis', last_name='Ruiz', second_last_name='',
+                                      nombre_completo='Luis Ruiz',
                                       trimestre_ingreso='26-O', get_carrera_display=lambda: 'Ingeniería en Computación')
 
     def plantilla(self, tipo='alumno'):
@@ -52,6 +54,8 @@ class CartasAsignacionTests(SimpleTestCase):
         texto = self.texto(contenido)
         self.assertIn('DCNI_CODDAA_63_2026', texto)
         self.assertIn('de matrícula 123', texto)
+        self.assertIn('LUIS RUIZ', texto)
+        self.assertNotIn('None', texto)
         self.assertIn('asignada tutora académica la Dra. Ana Pérez López', texto)
         self.assertNotIn('{', texto)
 

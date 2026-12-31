@@ -318,9 +318,7 @@ class FormReporteDeTutorias(forms.ModelForm):
                     else:
                         full_name = "Dr."
                     pass
-                full_name += f" {tutor_instance.first_name} {tutor_instance.last_name}"
-                if tutor_instance.second_last_name:
-                    full_name += f" {tutor_instance.second_last_name}"
+                full_name = f"{full_name} {tutor_instance.nombre_completo}".strip()
                 self.fields['tutor'].initial = full_name
 
 class FormReporteTutoriasMasivo(forms.Form):
@@ -332,7 +330,7 @@ class FormReporteTutoriasMasivo(forms.Form):
         self.fields["tutores"].label_from_instance = self.label_tutor
 
     def label_tutor(self, tutor):
-        return f"{tutor.matricula} - {tutor.first_name} {tutor.last_name}"
+        return f"{tutor.matricula} - {tutor.nombre_completo}"
 
     COORDINACION_CHOICES = [
         ("MAT", "Matemáticas Aplicadas"),
@@ -402,11 +400,7 @@ class FormReporteTutoriasMasivo(forms.Form):
 
 class AlumnoChoiceField(forms.ModelMultipleChoiceField):
     def label_from_instance(self, obj):
-        nombres = f"{obj.first_name} {obj.last_name}"
-        if obj.second_last_name:
-            nombres += f" {obj.second_last_name}"
-        
-        return f"{nombres} ({obj.email})"
+        return f"{obj.nombre_completo} ({obj.email})"
 
 class ComunicacionMasivaForm(forms.Form):
 

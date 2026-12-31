@@ -21,7 +21,12 @@ from webpush.models import PushInformation, SubscriptionInfo
 from pywebpush import WebPushException
 from Tutorias.models import Asesoria, Tutoria, HistorialCambioTutoria
 from Tutorias.views import HistorialTutoriasGenerateView
-from Tutorias.forms import FormSeguimiento
+from Tutorias.forms import (
+    AlumnoChoiceField,
+    FormReporteDeTutorias,
+    FormReporteTutoriasMasivo,
+    FormSeguimiento,
+)
 from Tutorias.services.docx_reportes import _tutoria_es_reportable
 from Tutorias.constants import (
     BECAS,
@@ -51,6 +56,51 @@ from Tutorias.signals.notification_service import (
     notify_tutoria_event,
 )
 from Tutorias.signals.signals_definitions import tutoria_notification_requested
+
+
+class NombreCompletoSelectorTests(TestCase):
+    def setUp(self):
+        self.tutor = Tutor.objects.create_user(
+            first_name='Mika',
+            last_name='Olsen',
+            second_last_name=None,
+            sexo='M',
+            email='nombre.tutor@example.com',
+            matricula='NOMBRET01',
+            password='password123',
+            coordinacion='COM',
+        )
+        self.alumno = Alumno.objects.create_user(
+            first_name='Alex',
+            last_name='Rivera',
+            second_last_name=None,
+            email='nombre.alumno@example.com',
+            matricula='NOMBREA01',
+            password='password123',
+            carrera='COM',
+            tutor_asignado=self.tutor,
+        )
+
+    def test_selector_de_tutores_usa_nombre_completo_sin_segundo_apellido(self):
+        formulario = FormReporteTutoriasMasivo()
+
+        self.assertEqual(
+            formulario.label_tutor(self.tutor),
+            f'{self.tutor.matricula} - Mika Olsen',
+        )
+
+    def test_reporte_de_tutor_usa_nombre_completo_sin_segundo_apellido(self):
+        formulario = FormReporteDeTutorias(tutor_instance=self.tutor)
+
+        self.assertEqual(formulario.fields['tutor'].initial, 'Dr. Mika Olsen')
+
+    def test_selector_de_alumnos_usa_nombre_completo_sin_segundo_apellido(self):
+        campo = AlumnoChoiceField(queryset=Alumno.objects.all())
+
+        self.assertEqual(
+            campo.label_from_instance(self.alumno),
+            f'Alex Rivera ({self.alumno.email})',
+        )
 
 
 class ReporteTutoriaCoordinadorAccessTests(TestCase):

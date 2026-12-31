@@ -102,7 +102,7 @@ def escribir_celda_con_formato(celda, texto):
 def generar_carta(plantilla, tutor, alumnos, oficio, fecha, tipo, licenciatura=None):
     documento = docx.Document(BytesIO(plantilla))
     validar_plantilla(documento, tipo)
-    nombre = ' '.join(filter(None, [tutor.first_name, tutor.last_name, tutor.second_last_name]))
+    nombre = tutor.nombre_completo
     femenino = tutor.sexo == 'F'
     tratamiento = 'Dra.' if femenino else 'Dr.'
     valores = {
@@ -118,7 +118,7 @@ def generar_carta(plantilla, tutor, alumnos, oficio, fecha, tipo, licenciatura=N
     }
     if tipo == 'alumno':
         alumno = alumnos[0]
-        valores.update(nombre_alumno=' '.join(filter(None, [alumno.first_name, alumno.last_name, alumno.second_last_name])).upper(),
+        valores.update(nombre_alumno=alumno.nombre_completo.upper(),
                        matricula=str(alumno.matricula), licenciatura=alumno.get_carrera_display().upper())
     else:
         valores['nombre_tutor'] = f'{tratamiento} {nombre}'

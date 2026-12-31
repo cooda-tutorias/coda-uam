@@ -22,10 +22,10 @@ class TutoriaResource(resources.ModelResource):
         return ', '.join(temas_display)
 
     def dehydrate_alumno_full_name(self, tutoria):
-        return f"{tutoria.alumno.first_name} {tutoria.alumno.last_name}"
+        return tutoria.alumno.nombre_completo
 
     def dehydrate_tutor_full_name(self, tutoria):
-        return f"{tutoria.tutor.first_name} {tutoria.tutor.last_name}"
+        return tutoria.tutor.nombre_completo
     
     def dehydrate_alumno_matricula(self, tutoria):
         return f"{tutoria.alumno.matricula}"

@@ -129,8 +129,7 @@ class Tutoria(models.Model):
     )
 
     def __str__(self) -> str:
-        string_tutoria = f'{self.alumno.first_name} {self.alumno.last_name}: tutoria {self.pk}'
-        return  string_tutoria
+        return f'{self.alumno.nombre_completo}: tutoria {self.pk}'
     
     class Meta:
         ordering = ["-fecha"]

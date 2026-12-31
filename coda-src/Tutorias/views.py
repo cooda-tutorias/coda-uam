@@ -372,7 +372,7 @@ def carta_tutorados_pdf(request):
     elements.append(header_paragraph)
 
     # Agregar nombre del tutor
-    tutor_name = f'Nombre Tutor: {tutor.first_name} {tutor.last_name}'
+    tutor_name = f'Nombre Tutor: {tutor.nombre_completo}'
     tutor_name_paragraph = Paragraph(tutor_name, header_style)
     elements.append(tutor_name_paragraph)
 
