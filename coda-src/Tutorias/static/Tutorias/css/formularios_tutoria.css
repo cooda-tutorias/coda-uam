@@ -15,6 +15,12 @@
 .sol-subtitle { margin: .25rem 0 0; color: #66717d; }
 .sol-form { padding: .2rem 1.6rem 1.5rem; }
 .sol-section-block { padding: 1.25rem 0; border-bottom: 1px solid #e8ebef; }
+.sol-agenda-section { margin: 1rem 0; padding: 1rem 1.15rem; border: 1px solid #edc18e; border-left: 4px solid #f08200; border-radius: 6px; background: #fff8f0; }
+.sol-agenda-section .sol-section-label { color: #303944; font-size: .98rem; }
+.sol-agenda-section .sol-field-hint { display: inline-flex; align-items: center; gap: .35rem; margin: 0; padding: .5rem .7rem; border: 1px solid #edc18e; border-radius: 4px; background: #fff; color: #46515b; font-weight: 600; }
+.sol-agenda-tooltip { display: inline-grid; width: 1.75rem; height: 1.75rem; place-items: center; padding: 0; border: 1px solid #edc18e; border-radius: 50%; background: #fff8f0; color: #a95500; cursor: help; }
+.sol-agenda-tooltip:hover, .sol-agenda-tooltip:focus-visible { border-color: #bf6400; background: #fff1dd; color: #824300; }
+.sol-agenda-tooltip:focus-visible { outline: 2px solid rgba(191, 100, 0, .35); outline-offset: 2px; }
 .sol-section-label { display: flex; align-items: center; gap: .55rem; margin: 0 0 .7rem; color: #505861; font-size: .9rem; font-weight: 700; text-transform: uppercase; }
 .sol-section-label i { color: #f08200; }
 .sol-field-hint { margin: 0 0 .75rem; color: #697581; font-size: .9rem; }

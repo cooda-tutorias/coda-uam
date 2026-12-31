@@ -277,6 +277,19 @@ class FormSeguimiento(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        asistencia_no = (
+            self.is_bound
+            and str(self.data.get('asistencia', '')).lower() in {'false', '0', 'no'}
+        )
+        if asistencia_no:
+            for field_name in (
+                'duracion',
+                'firma_documentos_beca',
+                'asesoria_especializada',
+                'impacto_tutoria',
+            ):
+                self.fields[field_name].required = False
+
         if self.instance and self.instance.pk and self.instance.alumno_id:
             self.fields['estado_alumno_actual'].initial = self.instance.alumno.estado
 

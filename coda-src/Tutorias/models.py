@@ -14,7 +14,7 @@ from django.utils import timezone
 # Incluir todos los estados de una tutoría.
 from .constants import (
     PENDIENTE, PROPUESTA, VENCIDA, ACEPTADO,
-    REALIZADA, REPORTADA, RECHAZADO, CANCELADO
+    REALIZADA, REPORTADA, INASISTENCIA, RECHAZADO, CANCELADO
 )
 
 # Create your models here.
@@ -176,7 +176,14 @@ class Tutoria(models.Model):
         if self.estado == PENDIENTE and self.fecha < ahora:
             return VENCIDA
 
-        # 3. Tutoría aceptada que ya pasó la fecha (REALIZADA o REPORTADA)
+        if (
+            self.estado == ACEPTADO
+            and self.fecha_reporte is not None
+            and self.asistencia is False
+        ):
+            return INASISTENCIA
+
+        # 3. Tutoría aceptada pasada: realizada, reportada o con inasistencia.
         if self.estado == ACEPTADO and self.fecha < ahora:
             if self.fecha_reporte is not None:
                 return REPORTADA
@@ -242,6 +249,7 @@ class Tutoria(models.Model):
             'VEN': 'bg-vencida',
             'REP': 'bg-reportada',
             'REA': 'bg-realizada',
+            'INA': 'bg-inasistencia',
         }
         return mapa_clases.get(self.estado_efectivo, 'bg-secondary')
 

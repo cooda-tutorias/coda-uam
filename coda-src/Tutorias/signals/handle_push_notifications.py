@@ -23,6 +23,7 @@ from ..constants import (
     PENDIENTE,
     PROPUESTA,
     REALIZADA,
+    INASISTENCIA,
     RECHAZADO,
     REPORTADA,
     VENCIDA,
@@ -183,7 +184,7 @@ def _pestana_por_estado(tutoria: Any) -> str:
         return "solicitadas"
     if estado == ACEPTADO:
         return "agendadas"
-    if estado in (REALIZADA, REPORTADA, RECHAZADO, CANCELADO):
+    if estado in (REALIZADA, REPORTADA, INASISTENCIA, RECHAZADO, CANCELADO):
         return "historial"
     return "solicitadas"
 

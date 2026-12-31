@@ -75,12 +75,6 @@
             {% endif %}
           </section>
 
-          <section class="sol-section-block" aria-labelledby="sol-academico-title">
-            <h2 class="sol-section-label" id="sol-academico-title"><i class="bi bi-mortarboard" aria-hidden="true"></i> Estado académico actual</h2>
-            <p class="sol-field-hint">Estado registrado actualmente en el sistema.</p>
-            <div class="sol-info-row"><span class="sol-info-label">Estado actual</span><span class="sol-info-value">{{ estado_academico_actual|default:"Sin registro" }}</span></div>
-          </section>
-
           <section class="sol-section-block" aria-labelledby="sol-temas-title">
             <h2 class="sol-section-label" id="sol-temas-title"><i class="bi bi-list-check" aria-hidden="true"></i> Temas a tratar</h2>
             <p class="sol-field-hint">Selecciona al menos un tema. Puedes buscar por nombre.</p>
@@ -192,6 +186,10 @@
     const spanishCollator = new Intl.Collator("es", { sensitivity: "base" });
 
     chips.sort(function (first, second) {
+      const firstIsOther = first.querySelector("input").value === "OTRO";
+      const secondIsOther = second.querySelector("input").value === "OTRO";
+      if (firstIsOther !== secondIsOther) return firstIsOther ? 1 : -1;
+
       const firstLabel = first.querySelector("span").textContent.trim();
       const secondLabel = second.querySelector("span").textContent.trim();
       return spanishCollator.compare(firstLabel, secondLabel);

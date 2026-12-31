@@ -4,10 +4,7 @@
 {% block title %} Editar Tutoría {% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_blue.css">
-  <link rel="stylesheet" href="{% static 'Tutorias/css/selector_fecha_tutoria.css' %}">
-  <link rel="stylesheet" href="{% static 'Tutorias/css/formularios_tutoria.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'Tutorias/css/formularios_tutoria.css' %}?v=4">
 {% endblock %}
 
 {% block body %}
@@ -25,47 +22,6 @@
 
       <form method="post" id="sol-form" class="sol-form" data-confirm-submit data-confirm-submit-title="Actualizar tutoría" data-confirm-submit-message="¿Confirmas guardar los cambios de esta tutoría?" data-confirm-submit-accept="Actualizar tutoría" data-confirm-date-title="Confirmar cambio de horario" data-confirm-date-message="{% if user|has_role:'ALU' %}El tutor deberá aprobar este cambio de horario antes de confirmar la tutoría.{% else %}Al guardar este cambio de horario se notificará al alumno.{% endif %}" data-confirm-date-accept="{% if user|has_role:'ALU' %}Solicitar aprobación{% else %}Guardar y notificar{% endif %}">{% csrf_token %}
         {% if form.non_field_errors %}<div class="sol-alert sol-alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-
-        <section class="sol-section-block" aria-labelledby="sol-estado-alumno-title">
-          <h2 class="sol-section-label" id="sol-estado-alumno-title"><i class="bi bi-mortarboard" aria-hidden="true"></i> Estado del alumno</h2>
-          <div class="sol-info-rows">
-            <div class="sol-info-row"><span class="sol-info-label">Estado actual (en el sistema)</span><span class="sol-info-value">{{ object.alumno.get_estado_display }}</span></div>
-            <div class="sol-info-row"><span class="sol-info-label">Estado guardado en la solicitud</span><span class="sol-info-value">{{ object.get_estado_alumno_historico_display|default:"Sin registro" }}</span></div>
-          </div>
-          {% if user|has_role:"TUT" or user|has_role:"COORDINADOR" or user|has_role:"CODA" %}
-            <div class="sol-field-group mt-3">
-              <label class="sol-label" for="estado-select">Actualizar estado</label>
-              <select id="estado-select" name="estado_alumno_historico" class="sol-input">
-                {% for estado_codigo, estado_nombre in estados_alumno %}
-                  <option value="{{ estado_codigo }}" {% if object.estado_alumno_historico == estado_codigo %}selected{% endif %}>{{ estado_nombre }}</option>
-                {% endfor %}
-              </select>
-            </div>
-          {% endif %}
-        </section>
-
-        <section class="sol-section-block" aria-labelledby="sol-estado-tutoria-title">
-          <h2 class="sol-section-label" id="sol-estado-tutoria-title"><i class="bi bi-check2-square" aria-hidden="true"></i> Estado de la tutoría</h2>
-          {% if object.estado == "ACE" %}
-            <span class="sol-status-chip">ACEPTADA</span>
-          {% elif object.estado == "REJ" %}
-            <span class="sol-status-chip">RECHAZADA</span>
-          {% elif object.estado == "CAN" %}
-            <span class="sol-status-chip">CANCELADA</span>
-          {% else %}
-            <span class="sol-status-chip">PENDIENTE</span>
-          {% endif %}
-          {% if user|has_role:"TUT" %}
-            <div class="sol-field-group mt-3">
-              <label class="sol-label" for="estado_tutoria">Decisión del tutor</label>
-              <select id="estado_tutoria" name="estado_tutoria" class="sol-input">
-                <option value="ACE" {% if object.estado == "ACE" %}selected{% endif %}>Aceptar tutoría</option>
-                <option value="REJ" {% if object.estado == "REJ" %}selected{% endif %}>Rechazar tutoría</option>
-              </select>
-              <p class="sol-field-hint mt-2">Puedes cambiar tu decisión aunque la tutoría ya haya sido aceptada o rechazada.</p>
-            </div>
-          {% endif %}
-        </section>
 
         <section class="sol-section-block" aria-labelledby="sol-trayectoria-title">
           <h2 class="sol-section-label" id="sol-trayectoria-title"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Historial académico</h2>
@@ -122,16 +78,9 @@
           </div>
         </section>
 
-        <section class="sol-section-block" aria-labelledby="sol-agenda-title">
+        <section class="sol-section-block sol-agenda-section" aria-labelledby="sol-agenda-title">
           <h2 class="sol-section-label" id="sol-agenda-title"><i class="bi bi-calendar2-week" aria-hidden="true"></i> Fecha y hora</h2>
-          <p class="sol-field-hint">Fecha actual: {{ object.fecha|date:'d/m/Y H:i' }}. Puedes cambiarla desde la agenda.</p>
-          {{ form.fecha.as_hidden }}
-          {{ form.horario_tutor.as_hidden }}
-          {{ form.fecha_sugerida.as_hidden }}
-          <input type="hidden" id="id_fecha_seleccionada" name="fecha_seleccionada">
-          <input type="hidden" id="id_franja_seleccionada" name="franja_seleccionada">
-          <button type="button" id="btnAbrirModalCita" class="sol-date-btn" data-tutor-id="{{ object.tutor_id }}"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Cambiar fecha y hora</button>
-          <div class="sol-alert sol-alert-info mt-3" id="resumenCita" role="status" aria-live="polite">No has seleccionado una nueva fecha.</div>
+          <p class="sol-field-hint">Fecha actual: {{ object.fecha|date:'d/m/Y H:i' }} <button type="button" class="sol-agenda-tooltip" id="sol-agenda-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="Cambia el horario desde la agenda de tutorías." aria-label="Dónde cambiar el horario"><i class="bi bi-info-circle" aria-hidden="true"></i></button></p>
           {% if form.fecha.errors %}<div class="sol-field-error" role="alert">{{ form.fecha.errors }}</div>{% endif %}
         </section>
 
@@ -190,7 +139,6 @@
   </div>
 </section>
 
-{% include "Tutorias/includes/partials/modal_agendar_cita.html" %}
 {% if trayectoria_edicion %}
   {% include "Tutorias/includes/partials/modal_trayectoria_pdf.html" %}
 {% endif %}
@@ -271,6 +219,10 @@
     const spanishCollator = new Intl.Collator("es", { sensitivity: "base" });
 
     chips.sort(function (first, second) {
+      const firstIsOther = first.querySelector("input").value === "OTRO";
+      const secondIsOther = second.querySelector("input").value === "OTRO";
+      if (firstIsOther !== secondIsOther) return firstIsOther ? 1 : -1;
+
       const firstLabel = first.querySelector("span").textContent.trim();
       const secondLabel = second.querySelector("span").textContent.trim();
       return spanishCollator.compare(firstLabel, secondLabel);
@@ -345,9 +297,13 @@
 {% block scripts %}
   <script src="{% static 'Tutorias/js/trayectoria_tutoria_toggle.js' %}"></script>
   {% if trayectoria_edicion %}<script src="{% static 'Tutorias/js/trayectoria_pdf_viewer.js' %}"></script>{% endif %}
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="https://npmcdn.com/flatpickr/dist/l10n/es.js"></script>
-  <script src="{% static 'Tutorias/js/selector_fecha_tutoria.js' %}"></script>
-  <script src="{% static 'Tutorias/js/editar_tutoria_agenda.js' %}"></script>
   <script src="{% static 'Tutorias/js/confirmacion_formularios.js' %}?v=3"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const tooltipTrigger = document.getElementById("sol-agenda-tooltip");
+      if (tooltipTrigger && window.bootstrap?.Tooltip) {
+        window.bootstrap.Tooltip.getOrCreateInstance(tooltipTrigger);
+      }
+    });
+  </script>
 {% endblock %}
